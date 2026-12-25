@@ -58,7 +58,7 @@ class Mqtt311MessageProcessor extends Mqtt31MessageProcessor
             }
         }
 
-        return (new Message(MessageType::SUBSCRIBE_ACKNOWLEDGEMENT()))
+        return (new Message(MessageType::SUBSCRIBE_ACKNOWLEDGEMENT))
             ->setMessageId($messageId)
             ->setAcknowledgedQualityOfServices($acknowledgements);
     }
@@ -69,7 +69,7 @@ class Mqtt311MessageProcessor extends Mqtt31MessageProcessor
     private function isPublishMessageWithNullCharacter(?Message $message): bool
     {
         return $message !== null
-            && $message->getType()->equals(MessageType::PUBLISH())
+            && $message->getType() === MessageType::PUBLISH
             && $message->getContent() !== null
             && preg_match('/\x{0000}/u', $message->getContent());
     }

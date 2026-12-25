@@ -91,7 +91,7 @@ class QoS1AcknowledgementTest extends TestCase
             $client->events[] = 'subscriber';
         }));
 
-        $client->receivePublish((new Message(MessageType::PUBLISH(), 0))->setTopic('events')->setContent('payload'));
+        $client->receivePublish((new Message(MessageType::PUBLISH, 0))->setTopic('events')->setContent('payload'));
 
         $this->assertSame(['subscriber'], $client->events);
         $this->assertSame([], $client->transport->written);
@@ -99,7 +99,7 @@ class QoS1AcknowledgementTest extends TestCase
 
     private function qos1Publish(int $messageId, string $topic, string $content): Message
     {
-        return (new Message(MessageType::PUBLISH(), 1))
+        return (new Message(MessageType::PUBLISH, 1))
             ->setMessageId($messageId)
             ->setTopic($topic)
             ->setContent($content);

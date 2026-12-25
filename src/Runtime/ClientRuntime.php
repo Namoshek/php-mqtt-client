@@ -483,13 +483,13 @@ class ClientRuntime
      *
      * @throws DataTransferException
      */
-    public function readFromSocket(int $limit = self::SOCKET_READ_BUFFER_SIZE, bool $withoutBlocking = false): string
+    public function readFromSocket(int $limit = self::SOCKET_READ_BUFFER_SIZE, bool $withoutBlocking = false, ?float $timeout = null): string
     {
         if (!$withoutBlocking) {
             $this->logger->debug('Waiting for {bytes} bytes of data.', ['bytes' => $limit]);
         }
 
-        $result = $this->transport->read($limit, $withoutBlocking);
+        $result = $this->transport->read($limit, $withoutBlocking, $timeout);
 
         $this->bytesReceived += strlen($result);
 

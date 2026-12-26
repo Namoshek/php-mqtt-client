@@ -322,7 +322,7 @@ class ClientRuntime
      */
     public function currentDateTime(): DateTime
     {
-        $dateTime = DateTime::createFromFormat('U.u', sprintf('%.6F', $this->clock->now()));
+        $dateTime = DateTime::createFromFormat(format: 'U.u', datetime: sprintf('%.6F', $this->clock->now()));
         if ($dateTime === false) {
             return new DateTime();
         }
@@ -408,8 +408,8 @@ class ClientRuntime
 
         if (!$this->getSettings()->shouldReconnectAutomatically()) {
             throw new DataTransferException(
-                DataTransferException::EXCEPTION_RX_DATA,
-                'No ping response received in time. The connection is dead.'
+                code: DataTransferException::EXCEPTION_RX_DATA,
+                error: 'No ping response received in time. The connection is dead.'
             );
         }
 
@@ -441,7 +441,7 @@ class ClientRuntime
 
         // Never log raw packet bytes: MQTT packets may contain credentials, passwords,
         // will payloads or enhanced authentication data that must not reach log sinks.
-        $this->logger->debug('Sent {bytes} bytes over the socket.', ['bytes' => $written]);
+        $this->logger->debug(message: 'Sent {bytes} bytes over the socket.', context: ['bytes' => $written]);
 
         // After writing successfully to the socket, the broker should have received a new message from us.
         // Because we only need to send a ping if no other messages are delivered, we can safely reset the ping timer.
@@ -486,7 +486,7 @@ class ClientRuntime
     public function readFromSocket(int $limit = self::SOCKET_READ_BUFFER_SIZE, bool $withoutBlocking = false, ?float $timeout = null): string
     {
         if (!$withoutBlocking) {
-            $this->logger->debug('Waiting for {bytes} bytes of data.', ['bytes' => $limit]);
+            $this->logger->debug(message: 'Waiting for {bytes} bytes of data.', context: ['bytes' => $limit]);
         }
 
         $result = $this->transport->read($limit, $withoutBlocking, $timeout);
@@ -496,9 +496,9 @@ class ClientRuntime
         // Never log raw packet bytes: MQTT packets may contain credentials, passwords,
         // will payloads or enhanced authentication data that must not reach log sinks.
         if ($withoutBlocking) {
-            $this->logger->debug('Read {bytes} bytes from the socket (without blocking).', ['bytes' => strlen($result)]);
+            $this->logger->debug(message: 'Read {bytes} bytes from the socket (without blocking).', context: ['bytes' => strlen($result)]);
         } else {
-            $this->logger->debug('Read {bytes} bytes from the socket.', ['bytes' => strlen($result)]);
+            $this->logger->debug(message: 'Read {bytes} bytes from the socket.', context: ['bytes' => strlen($result)]);
         }
 
         return $result;
@@ -619,7 +619,7 @@ class ClientRuntime
             try {
                 call_user_func($handler, $client, $elapsedTime);
             } catch (\Throwable $e) {
-                $this->logger->error('Loop hook callback threw exception.', ['exception' => $e]);
+                $this->logger->error(message: 'Loop hook callback threw exception.', context: ['exception' => $e]);
             }
         }
     }
@@ -661,7 +661,7 @@ class ClientRuntime
             try {
                 call_user_func($handler, $client, $topic, $message, $messageId, $qualityOfService, $retain);
             } catch (\Throwable $e) {
-                $this->logger->error('Publish hook callback threw exception for published message on topic [{topic}].', [
+                $this->logger->error(message: 'Publish hook callback threw exception for published message on topic [{topic}].', context: [
                     'topic' => $topic,
                     'exception' => $e,
                 ]);
@@ -713,7 +713,7 @@ class ClientRuntime
                     call_user_func($handler, $client, $topic, $message, $qualityOfService, $retained);
                 }
             } catch (\Throwable $e) {
-                $this->logger->error('Received message hook callback threw exception for received message on topic [{topic}].', [
+                $this->logger->error(message: 'Received message hook callback threw exception for received message on topic [{topic}].', context: [
                     'topic' => $topic,
                     'exception' => $e,
                 ]);
@@ -751,7 +751,7 @@ class ClientRuntime
             try {
                 call_user_func($handler, $client, $isAutoReconnect);
             } catch (\Throwable $e) {
-                $this->logger->error('Connected hook callback threw exception.', ['exception' => $e]);
+                $this->logger->error(message: 'Connected hook callback threw exception.', context: ['exception' => $e]);
             }
         }
     }
@@ -786,7 +786,7 @@ class ClientRuntime
             try {
                 call_user_func($handler, $client, $disconnect);
             } catch (\Throwable $e) {
-                $this->logger->error('Server disconnect hook callback threw exception.', ['exception' => $e]);
+                $this->logger->error(message: 'Server disconnect hook callback threw exception.', context: ['exception' => $e]);
             }
         }
     }

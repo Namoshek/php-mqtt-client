@@ -22,6 +22,8 @@ use Psr\Log\LoggerInterface;
  */
 class StreamTransport implements Transport
 {
+    private const READ_FAILURE_MESSAGE = 'Reading data from the socket failed. Has it been closed?';
+
     /** @var resource|null */
     protected $socket;
 
@@ -290,7 +292,7 @@ class StreamTransport implements Transport
                 $this->logger->error('Reading data from the socket of the broker failed.');
                 throw new DataTransferException(
                     DataTransferException::EXCEPTION_RX_DATA,
-                    'Reading data from the socket failed. Has it been closed?'
+                    self::READ_FAILURE_MESSAGE
                 );
             }
 
@@ -323,7 +325,7 @@ class StreamTransport implements Transport
                 $this->logger->error('Waiting for data from the socket of the broker failed.');
                 throw new DataTransferException(
                     DataTransferException::EXCEPTION_RX_DATA,
-                    'Reading data from the socket failed. Has it been closed?'
+                    self::READ_FAILURE_MESSAGE
                 );
             }
 
@@ -336,7 +338,7 @@ class StreamTransport implements Transport
                 $this->logger->error('Reading data from the socket of the broker failed.');
                 throw new DataTransferException(
                     DataTransferException::EXCEPTION_RX_DATA,
-                    'Reading data from the socket failed. Has it been closed?'
+                    self::READ_FAILURE_MESSAGE
                 );
             }
 

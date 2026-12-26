@@ -26,6 +26,8 @@ composer require php-mqtt/client
 
 The package requires PHP version 8.1 or higher.
 
+Upgrading from 2.x? Follow the [migration guide](MIGRATE_2.x_to_3.x.md).
+
 ## Client classes and protocol versions
 
 | Protocol | Client class | Version enum |
@@ -42,60 +44,8 @@ where a version enum is expected throws a `TypeError`.
 You choose the client class that matches the protocol your broker connection must speak. The clients
 do not negotiate or fall back between MQTT 3 and MQTT 5 automatically.
 
-## Migrating from `MqttClient` (2.x) to `Mqtt3Client`
-
-The MQTT 3 client class has been renamed from `MqttClient` to `Mqtt3Client`, and the shared client
-contract is now `PhpMqtt\Client\Contracts\Client`. For an existing MQTT 3 application the code migration
-is limited to these renames plus the native enum changes below; MQTT 3 wire behavior is unchanged. The
-package now also requires PHP 8.1 or higher.
-
-| 2.x | This release |
-| --- | --- |
-| `PhpMqtt\Client\MqttClient` | `PhpMqtt\Client\Mqtt3Client` |
-| `PhpMqtt\Client\Contracts\MqttClient` | `PhpMqtt\Client\Contracts\Client` |
-| `MqttClient::MQTT_3_1` / `MqttClient::MQTT_3_1_1` string constants | `Mqtt3ProtocolVersion::MQTT_3_1` / `Mqtt3ProtocolVersion::MQTT_3_1_1` enum cases |
-| `MessageType::PUBLISH()` and `$type->equals(...)` | `MessageType::PUBLISH` and `$type === ...` |
-| `myclabs/php-enum` dependency | Removed; enums are native PHP enums (PHP 8.1+) |
-
-Before:
-
-```php
-use PhpMqtt\Client\MqttClient;
-use PhpMqtt\Client\MessageType;
-
-$mqtt = new MqttClient($server, $port, $clientId, MqttClient::MQTT_3_1_1);
-
-if ($message->getType()->equals(MessageType::PUBLISH())) {
-    // handle publish
-}
-```
-
-After:
-
-```php
-use PhpMqtt\Client\MessageType;
-use PhpMqtt\Client\Mqtt3Client;
-use PhpMqtt\Client\Mqtt3ProtocolVersion;
-
-$mqtt = new Mqtt3Client($server, $port, $clientId, Mqtt3ProtocolVersion::MQTT_3_1_1);
-
-if ($message->getType() === MessageType::PUBLISH) {
-    // handle publish
-}
-```
-
-- The `Mqtt3Client` constructor keeps the same parameter order as the old `MqttClient`: host, port,
-  client id, protocol version enum, repository, logger, and then the optional `Transport` and `Clock`
-  test seams. Only the protocol version type changed (string constants became the enum).
-- Type-hint `PhpMqtt\Client\Contracts\Client` where only common client operations and hooks are
-  needed, or `Mqtt3Client` when MQTT 3 specific APIs are required.
-- No compatibility alias for the old `MqttClient` class or `Contracts\MqttClient` interface is
-  provided. Update imports and type hints before upgrading.
-- Custom `Repository` implementations must add `getSubscriptions(): array` (used to restore local
-  subscriptions after a session loss); custom `Contracts\Client` implementations must match the current
-  interface, including the server-disconnect hook methods. See `CHANGELOG.md` for the full list.
-- There is no MQTT 5 packet behavior in `Mqtt3Client`. MQTT 5 is provided exclusively by the separate
-  `Mqtt5Client` described in [MQTT 5 support](#mqtt-5-support).
+See [MQTT 3 client usage](#mqtt-3-client-usage) or the [MQTT 5 quick start](#quick-start-with-mqtt5client)
+for examples.
 
 ### Using MQTT 3 and MQTT 5 side by side
 
@@ -1256,49 +1206,6 @@ boundary. In addition:
   reference.
 - Payload Format Indicator is passed through as a property and is not validated against the payload.
 - Only `MemoryRepository` ships with the package; durable session state needs a custom `Repository`.
-
-## Laravel wrapper and release versioning
-
-### Laravel wrapper impact
-
-The Laravel integration [`php-mqtt/laravel-client`](https://github.com/php-mqtt/laravel-client) is a
-separate package and is not modified by this release. The current wrapper release requires
-`php-mqtt/client: ^2.1` and is written against `PhpMqtt\Client\MqttClient` and
-`PhpMqtt\Client\Contracts\MqttClient`, which are renamed in this release. As a result:
-
-- Laravel applications using the wrapper should stay on `php-mqtt/client` 2.x until a wrapper release
-  compatible with this major is published. Do not force `php-mqtt/client` to this release underneath
-  the current wrapper.
-- A compatible wrapper release must update its service provider/config bindings to `Mqtt3Client` and
-  `Contracts\Client`. Adding an MQTT 5 connection driver backed by `Mqtt5Client` (with separate
-  connection configuration and repository per client, as described in
-  [Using MQTT 3 and MQTT 5 side by side](#using-mqtt-3-and-mqtt-5-side-by-side)) is a follow-up in the
-  wrapper package.
-- The MQTT 5 client is available directly from this package without the wrapper.
-
-### Release and versioning guidance
-
-- **Version: next major (`v3.0.0`).** The latest 2.x release is `2.4.0` (Packagist). Renaming the public
-  `MqttClient` class and `Contracts\MqttClient` interface, replacing the protocol version string
-  constants with an enum, making `MessageType` a native enum, removing `myclabs/php-enum` and raising
-  the minimum PHP version to 8.1 are breaking changes under semantic versioning. Do not release this
-  work as a 2.x minor or patch.
-- **Release after CI is green.** Require PHPCS plus `Unit` and `Feature` on PHP 8.1–8.6 against both
-  Mosquitto 1.6 and 2.1, and `Unit`, `Feature` and `Mqtt5Feature` on Mosquitto 2.1 (see
-  [Continuous Integration](#continuous-integration)), then rename the `Unreleased` section in
-  [CHANGELOG.md](CHANGELOG.md) to `v3.0.0` with the release date, merge the `feature/mqtt-5` pull
-  request into `master`, and tag `v3.0.0`.
-- **MQTT 5 is opt-in.** Existing MQTT 3 users only need the `MqttClient` → `Mqtt3Client` rename and
-  enum migration; they do not pay for MQTT 5 features unless they create an `Mqtt5Client`. Keep this
-  distinction clear in release announcements and point to the [MQTT 5 support matrix](#mqtt-5-support-matrix)
-  and [Unsupported and deferred MQTT 5 features](#unsupported-and-deferred-mqtt-5-features) for the
-  feature boundary.
-- **Wrapper coordination.** Publish a compatible `php-mqtt/laravel-client` major (or explicit
-  constraint update) before advertising this release to Laravel users; the wrapper's own dependency on
-  `php-mqtt/client` must move from `^2.1` to the new major.
-- **Pre-release if needed.** If earlier feedback is wanted, tag a `3.0.0-alpha`/`3.0.0-beta` from the
-  branch instead of publishing a 2.x version; keep the changelog heading `Unreleased` until the final
-  tag.
 
 ## Developing & Testing
 

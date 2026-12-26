@@ -5,8 +5,8 @@
 This is the next major release after the 2.x line (latest 2.x release: `2.4.0`). It adds the MQTT 5.0
 client, renames the MQTT 3 client, replaces the protocol version string constants with native enums,
 and removes the `myclabs/php-enum` dependency. `v3.0.0` is the recommended semantic version target;
-see [Release and versioning guidance](#release-and-versioning-guidance) and the README sections
-[Migrating from `MqttClient` (2.x) to `Mqtt3Client`](README.md#migrating-from-mqttclient-2x-to-mqtt3client),
+see [Release and versioning guidance](#release-and-versioning-guidance) and the
+[2.x to 3.x migration guide](MIGRATE_2.x_to_3.x.md),
 [MQTT 5 support matrix](README.md#mqtt-5-support-matrix) and
 [Unsupported and deferred MQTT 5 features](README.md#unsupported-and-deferred-mqtt-5-features).
 
@@ -170,9 +170,8 @@ see [Release and versioning guidance](#release-and-versioning-guidance) and the 
 
 - Expanded `README.md` with `Mqtt3Client` / `Mqtt5Client` usage, distinct version enums, options and value
   objects, session/flow-control/property/auth/will/disconnect examples, the MQTT 5 support matrix,
-  unsupported/deferred feature boundaries, the `MqttClient` to `Mqtt3Client` migration path including
-  dual-protocol usage, Laravel wrapper impact, release/versioning guidance, and local Docker/broker plus
-  GitHub Actions test instructions.
+  unsupported/deferred feature boundaries, dual-protocol usage and test instructions.
+- Added a [migration guide](MIGRATE_2.x_to_3.x.md) covering the client renames, enums and Laravel wrapper.
 - Updated PHPDoc for the public client contract and `Mqtt5Client` to describe the implemented MQTT 5
   behavior, extended callback arguments and public methods.
 
@@ -190,7 +189,7 @@ see [Release and versioning guidance](#release-and-versioning-guidance) and the 
 
 - MQTT 3 applications: rename `MqttClient` to `Mqtt3Client`, replace `Contracts\MqttClient` with
   `Contracts\Client`, pass `Mqtt3ProtocolVersion` enum cases instead of string constants, and replace
-  `MessageType` method calls with enum cases/strict comparisons. See the README migration section.
+  `MessageType` method calls with enum cases/strict comparisons. See the [migration guide](MIGRATE_2.x_to_3.x.md).
 - MQTT 5 applications: create an `Mqtt5Client` and pass `Mqtt5ConnectionOptions` through
   `ConnectionSettings::setMqtt5Options()`. When running both protocol families, use separate client
   instances and separate repositories; never share a repository between clients.

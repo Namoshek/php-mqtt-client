@@ -13,6 +13,7 @@ use PhpMqtt\Client\Exceptions\MqttClientException;
 use PhpMqtt\Client\Exceptions\ProtocolViolationException;
 use PhpMqtt\Client\Exceptions\RepositoryException;
 use PhpMqtt\Client\MessageContext;
+use PhpMqtt\Client\QualityOfService;
 
 /**
  * The shared contract for MQTT clients, independent of the protocol version.
@@ -60,7 +61,7 @@ interface Client
      * @throws DataTransferException
      * @throws RepositoryException
      */
-    public function publish(string $topic, string $message, int $qualityOfService = 0, bool $retain = false): void;
+    public function publish(string $topic, string $message, int $qualityOfService = QualityOfService::AT_MOST_ONCE, bool $retain = false): void;
 
     /**
      * Subscribe to the given topic with the given quality of service.
@@ -92,7 +93,7 @@ interface Client
      * @throws DataTransferException
      * @throws RepositoryException
      */
-    public function subscribe(string $topicFilter, ?callable $callback = null, int $qualityOfService = 0): void;
+    public function subscribe(string $topicFilter, ?callable $callback = null, int $qualityOfService = QualityOfService::AT_MOST_ONCE): void;
 
     /**
      * Unsubscribe from the given topic.

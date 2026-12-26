@@ -31,6 +31,7 @@ use PhpMqtt\Client\Protocol\Session;
 use PhpMqtt\Client\PublishedMessage;
 use PhpMqtt\Client\PublishOptions;
 use PhpMqtt\Client\PublishProperties;
+use PhpMqtt\Client\QualityOfService;
 use PhpMqtt\Client\ReasonCode;
 use PhpMqtt\Client\ReceivedMessage;
 use PhpMqtt\Client\RetainHandling;
@@ -444,7 +445,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
         $pendingMessage = null;
         $handle         = null;
 
-        if ($qualityOfService > 0) {
+        if ($qualityOfService > QualityOfService::AT_MOST_ONCE) {
             $packetId = $repository->newMessageId();
 
             $pendingMessage = new PublishedMessage($packetId, $pendingTopic, $message, $qualityOfService, $retain, $options);
@@ -456,7 +457,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
 
             $handle = new AcknowledgementHandle(
                 $packetId,
-                $qualityOfService === 1 ? MessageType::PUBLISH_ACKNOWLEDGEMENT : MessageType::PUBLISH_COMPLETE
+                $qualityOfService === QualityOfService::AT_LEAST_ONCE ? MessageType::PUBLISH_ACKNOWLEDGEMENT : MessageType::PUBLISH_COMPLETE
             );
         }
 
@@ -482,7 +483,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
             $runtime->runPublishEventHandlers($client, $topic, $message, $packetId, $qualityOfService, $retain);
         }
 
-        if ($qualityOfService === 0) {
+        if ($qualityOfService === QualityOfService::AT_MOST_ONCE) {
             $this->registerOutboundTopicAlias($session, $packet);
             $this->writePublishPacket($runtime, $encoded, $packet);
         } elseif ($this->hasPublishCredit($session)) {
@@ -1046,7 +1047,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
             $properties->serverKeepAlive,
             $properties->receiveMaximum ?? 65535,
             $properties->maximumPacketSize ?? 268_435_455,
-            $properties->maximumQos ?? 2,
+            $properties->maximumQos ?? QualityOfService::EXACTLY_ONCE,
             $properties->retainAvailable ?? true,
             $properties->topicAliasMaximum ?? 0,
             $properties->wildcardSubscriptionAvailable ?? true,
@@ -1665,7 +1666,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
                 throw $e;
             }
 
-            if ($packet->qualityOfService === 0) {
+            if ($packet->qualityOfService === QualityOfService::AT_MOST_ONCE) {
                 // QoS 0 has no retry semantics. Reconnect may restore the client, but the
                 // ambiguous QoS 0 PUBLISH is not sent again.
                 return;
@@ -1693,7 +1694,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
      */
     private function checkPendingPublishCapabilities(ConnectionInfo $info, Repository $repository): void
     {
-        if ($info->maximumQos === 2 && $info->retainAvailable) {
+        if ($info->maximumQos === QualityOfService::EXACTLY_ONCE && $info->retainAvailable) {
             return;
         }
 
@@ -1857,7 +1858,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
 
         foreach ($pendingMessages as $pendingMessage) {
             if ($pendingMessage instanceof PublishedMessage
-                && $pendingMessage->getQualityOfServiceLevel() === 2
+                && $pendingMessage->getQualityOfServiceLevel() === QualityOfService::EXACTLY_ONCE
                 && $pendingMessage->hasBeenReceived()
             ) {
                 $pubRelMessages[] = $pendingMessage;
@@ -1891,7 +1892,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
 
             $now = $runtime->now();
 
-            if ($pendingMessage->getQualityOfServiceLevel() === 2 && $pendingMessage->hasBeenReceived()) {
+            if ($pendingMessage->getQualityOfServiceLevel() === QualityOfService::EXACTLY_ONCE && $pendingMessage->hasBeenReceived()) {
                 $encoded = $this->encodeOutboundPacket($session, new PubRelPacket($packetId));
 
                 $session->markPublishInFlight($packetId);
@@ -2001,7 +2002,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
                 continue;
             }
 
-            if ($pendingMessage->getQualityOfServiceLevel() === 2 && $pendingMessage->hasBeenReceived()) {
+            if ($pendingMessage->getQualityOfServiceLevel() === QualityOfService::EXACTLY_ONCE && $pendingMessage->hasBeenReceived()) {
                 continue;
             }
 
@@ -2126,7 +2127,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
         $repository = $this->getRepository();
         $pending    = $repository->getPendingOutgoingMessage($packet->packetId);
 
-        if (!$pending instanceof PublishedMessage || $pending->getQualityOfServiceLevel() !== 1) {
+        if (!$pending instanceof PublishedMessage || $pending->getQualityOfServiceLevel() !== QualityOfService::AT_LEAST_ONCE) {
             return;
         }
 
@@ -2146,7 +2147,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
         $repository = $this->getRepository();
         $pending    = $repository->getPendingOutgoingMessage($packet->packetId);
 
-        if (!$pending instanceof PublishedMessage || $pending->getQualityOfServiceLevel() !== 2) {
+        if (!$pending instanceof PublishedMessage || $pending->getQualityOfServiceLevel() !== QualityOfService::EXACTLY_ONCE) {
             return;
         }
 
@@ -2179,7 +2180,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
         $repository = $this->getRepository();
         $pending    = $repository->getPendingOutgoingMessage($packet->packetId);
 
-        if (!$pending instanceof PublishedMessage || $pending->getQualityOfServiceLevel() !== 2) {
+        if (!$pending instanceof PublishedMessage || $pending->getQualityOfServiceLevel() !== QualityOfService::EXACTLY_ONCE) {
             throw new ProtocolViolationException(sprintf(
                 'Received PUBCOMP for packet identifier [%d] without a matching pending QoS 2 PUBLISH.',
                 $packet->packetId
@@ -2254,7 +2255,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
     {
         $topic = $this->resolveIncomingTopic($session, $packet);
 
-        if ($packet->qualityOfService > 0) {
+        if ($packet->qualityOfService > QualityOfService::AT_MOST_ONCE) {
             $repository = $this->getRepository();
             $existing   = $repository->getPendingIncomingMessage((int) $packet->packetId);
 
@@ -2280,7 +2281,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
             $packet->properties
         );
 
-        if ($packet->qualityOfService === 2) {
+        if ($packet->qualityOfService === QualityOfService::EXACTLY_ONCE) {
             // Validate subscription identifiers before storing state or sending PUBREC, so a
             // malformed QoS 2 delivery is never acknowledged as accepted. Snapshot the resolved
             // subscriptions so later local unsubscribe/resubscribe activity cannot invalidate
@@ -2315,7 +2316,7 @@ final class Mqtt5ProtocolDriver implements ProtocolDriver
 
         $this->deliverIncomingMessage($runtime, $message, null, $session);
 
-        if ($packet->qualityOfService === 1) {
+        if ($packet->qualityOfService === QualityOfService::AT_LEAST_ONCE) {
             $encoded = $this->encodeOutboundPacket($session, new PubAckPacket((int) $packet->packetId, ReasonCode::SUCCESS));
             $runtime->writeToSocket($encoded);
         }

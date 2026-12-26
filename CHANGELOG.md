@@ -29,6 +29,10 @@ see [Release and versioning guidance](#release-and-versioning-guidance) and the 
 
 ### Breaking Changes
 
+- Replace `MqttClient::QOS_AT_MOST_ONCE`, `QOS_AT_LEAST_ONCE` and `QOS_EXACTLY_ONCE` with
+  `PhpMqtt\Client\QualityOfService::AT_MOST_ONCE`, `AT_LEAST_ONCE` and `EXACTLY_ONCE`.
+  Both clients accept the same integer levels (0, 1 and 2). The socket read buffer size is now internal.
+
 - The public `\PhpMqtt\Client\MqttClient` class has been renamed to `\PhpMqtt\Client\Mqtt3Client`.
   No compatibility alias is provided.
 - The shared contract `\PhpMqtt\Client\Contracts\MqttClient` has been replaced by

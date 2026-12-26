@@ -11,6 +11,7 @@ use PhpMqtt\Client\PayloadFormatIndicator;
 use PhpMqtt\Client\Protocol\Packet;
 use PhpMqtt\Client\Protocol\PacketCodec;
 use PhpMqtt\Client\PublishProperties;
+use PhpMqtt\Client\QualityOfService;
 use PhpMqtt\Client\ReasonCode;
 use PhpMqtt\Client\RetainHandling;
 use PhpMqtt\Client\UserProperty;
@@ -295,7 +296,12 @@ final class Mqtt5PacketCodec implements PacketCodec
 
         if ($packet->will !== null) {
             $will = $packet->will;
-            $this->assertRange($will->qualityOfService, 0, 2, 'will quality of service');
+            $this->assertRange(
+                value: $will->qualityOfService,
+                minimum: QualityOfService::AT_MOST_ONCE,
+                maximum: QualityOfService::EXACTLY_ONCE,
+                field: 'will quality of service',
+            );
             Wire::validateTopicName($will->topic, self::FIELD_WILL_TOPIC);
 
             if ($will->properties->payloadFormatIndicator === PayloadFormatIndicator::UTF8) {
@@ -464,7 +470,7 @@ final class Mqtt5PacketCodec implements PacketCodec
         $willFlag     = ($flags & 0x04) !== 0;
         $cleanStart   = ($flags & 0x02) !== 0;
 
-        if (!$willFlag && ($willQos !== 0 || $willRetain)) {
+        if (!$willFlag && ($willQos !== QualityOfService::AT_MOST_ONCE || $willRetain)) {
             throw new ProtocolViolationException('Will QoS and will retain must be zero when the will flag is zero');
         }
 
@@ -721,9 +727,14 @@ final class Mqtt5PacketCodec implements PacketCodec
      */
     private function encodePublishBody(PublishPacket $packet): string
     {
-        $this->assertRange($packet->qualityOfService, 0, 2, 'PUBLISH quality of service');
+        $this->assertRange(
+            value: $packet->qualityOfService,
+            minimum: QualityOfService::AT_MOST_ONCE,
+            maximum: QualityOfService::EXACTLY_ONCE,
+            field: 'PUBLISH quality of service',
+        );
 
-        if ($packet->qualityOfService === 0 && $packet->duplicate) {
+        if ($packet->qualityOfService === QualityOfService::AT_MOST_ONCE && $packet->duplicate) {
             throw new ProtocolViolationException('The DUP flag must be zero for a QoS 0 PUBLISH');
         }
 
@@ -733,7 +744,7 @@ final class Mqtt5PacketCodec implements PacketCodec
             throw new ProtocolViolationException('An empty PUBLISH topic name requires a topic alias');
         }
 
-        if ($packet->qualityOfService === 0) {
+        if ($packet->qualityOfService === QualityOfService::AT_MOST_ONCE) {
             if ($packet->packetId !== null) {
                 throw new ProtocolViolationException('A QoS 0 PUBLISH must not contain a packet identifier');
             }
@@ -790,7 +801,7 @@ final class Mqtt5PacketCodec implements PacketCodec
 
         $body = Wire::encodeUtf8String($packet->topic, self::FIELD_PUBLISH_TOPIC);
 
-        if ($packet->qualityOfService > 0) {
+        if ($packet->qualityOfService > QualityOfService::AT_MOST_ONCE) {
             $body .= Wire::encodeTwoByteInteger($packet->packetId);
         }
 
@@ -811,7 +822,7 @@ final class Mqtt5PacketCodec implements PacketCodec
 
         $packetId = null;
 
-        if ($qualityOfService > 0) {
+        if ($qualityOfService > QualityOfService::AT_MOST_ONCE) {
             $packetId = $reader->readTwoByteInteger('PUBLISH packet identifier');
 
             if ($packetId === 0) {
@@ -953,7 +964,12 @@ final class Mqtt5PacketCodec implements PacketCodec
             }
 
             Wire::validateTopicFilter($subscription->topicFilter);
-            $this->assertRange($subscription->qualityOfService, 0, 2, 'subscription quality of service');
+            $this->assertRange(
+                value: $subscription->qualityOfService,
+                minimum: QualityOfService::AT_MOST_ONCE,
+                maximum: QualityOfService::EXACTLY_ONCE,
+                field: 'subscription quality of service',
+            );
 
             if ($subscription->noLocal && str_starts_with($subscription->topicFilter, '$share/')) {
                 throw new ProtocolViolationException('The no local option must not be set for a shared subscription');
@@ -1537,7 +1553,7 @@ final class Mqtt5PacketCodec implements PacketCodec
                 throw new InvalidMessageException('The PUBLISH fixed header contains an invalid QoS of 3.');
             }
 
-            if ($qualityOfService === 0 && ($flags & 0x08) !== 0) {
+            if ($qualityOfService === QualityOfService::AT_MOST_ONCE && ($flags & 0x08) !== 0) {
                 throw new InvalidMessageException('The DUP fixed header flag must be zero for QoS 0 PUBLISH packets.');
             }
 

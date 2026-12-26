@@ -43,11 +43,6 @@ class Mqtt3Client implements ClientContract
     use OffersHooks;
     use ValidatesConfiguration;
 
-    public const QOS_AT_MOST_ONCE        = 0;
-    public const QOS_AT_LEAST_ONCE       = 1;
-    public const QOS_EXACTLY_ONCE        = 2;
-    public const SOCKET_READ_BUFFER_SIZE = ClientRuntime::SOCKET_READ_BUFFER_SIZE;
-
     private string $clientId;
     private MessageProcessor $messageProcessor;
     private Repository $repository;
@@ -334,13 +329,13 @@ class Mqtt3Client implements ClientContract
     /**
      * {@inheritDoc}
      */
-    public function publish(string $topic, string $message, int $qualityOfService = 0, bool $retain = false): void
+    public function publish(string $topic, string $message, int $qualityOfService = QualityOfService::AT_MOST_ONCE, bool $retain = false): void
     {
         $this->ensureConnected();
 
         $messageId = null;
 
-        if ($qualityOfService > self::QOS_AT_MOST_ONCE) {
+        if ($qualityOfService > QualityOfService::AT_MOST_ONCE) {
             $messageId = $this->repository->newMessageId();
 
             $pendingMessage = new PublishedMessage($messageId, $topic, $message, $qualityOfService, $retain);
@@ -385,7 +380,7 @@ class Mqtt3Client implements ClientContract
     /**
      * {@inheritDoc}
      */
-    public function subscribe(string $topicFilter, ?callable $callback = null, int $qualityOfService = self::QOS_AT_MOST_ONCE): void
+    public function subscribe(string $topicFilter, ?callable $callback = null, int $qualityOfService = QualityOfService::AT_MOST_ONCE): void
     {
         $this->ensureConnected();
 
@@ -549,7 +544,7 @@ class Mqtt3Client implements ClientContract
     {
         // PUBLISH (incoming)
         if ($message->getType() === MessageType::PUBLISH) {
-            if ($message->getQualityOfService() === self::QOS_EXACTLY_ONCE) {
+            if ($message->getQualityOfService() === QualityOfService::EXACTLY_ONCE) {
                 // QoS 2, part 1.
                 try {
                     $pendingMessage = new PublishedMessage(
@@ -574,7 +569,7 @@ class Mqtt3Client implements ClientContract
             // For QoS 0 and QoS 1 we can deliver right away.
             $this->deliverPublishedMessage($message->getTopic(), $message->getContent(), $message->getQualityOfService(), $message->getRetained());
 
-            if ($message->getQualityOfService() === self::QOS_AT_LEAST_ONCE) {
+            if ($message->getQualityOfService() === QualityOfService::AT_LEAST_ONCE) {
                 // Acknowledge only after all matching callbacks and hooks had the chance to process the message.
                 $this->sendPublishAcknowledgement($message->getMessageId());
             }
@@ -931,7 +926,7 @@ class Mqtt3Client implements ClientContract
      *
      * @throws DataTransferException
      */
-    protected function readFromSocketWithAutoReconnect(int $limit = self::SOCKET_READ_BUFFER_SIZE, bool $withoutBlocking = false): string
+    protected function readFromSocketWithAutoReconnect(int $limit = ClientRuntime::SOCKET_READ_BUFFER_SIZE, bool $withoutBlocking = false): string
     {
         return $this->runtime->readFromSocketWithAutoReconnect($limit, $withoutBlocking);
     }
@@ -943,7 +938,7 @@ class Mqtt3Client implements ClientContract
      *
      * @throws DataTransferException
      */
-    protected function readFromSocket(int $limit = self::SOCKET_READ_BUFFER_SIZE, bool $withoutBlocking = false): string
+    protected function readFromSocket(int $limit = ClientRuntime::SOCKET_READ_BUFFER_SIZE, bool $withoutBlocking = false): string
     {
         return $this->runtime->readFromSocket($limit, $withoutBlocking);
     }
